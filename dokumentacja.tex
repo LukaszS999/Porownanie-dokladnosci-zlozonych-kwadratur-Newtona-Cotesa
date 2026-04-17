@@ -1,0 +1,1378 @@
+\documentclass[]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{enumitem}
+\usepackage{polski}
+\usepackage{amsmath}
+\usepackage{listings}
+\usepackage{amsfonts}
+\usepackage{xcolor}
+\usepackage{fancyhdr} 
+\usepackage{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tikz}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{diagbox}
+\usepackage{makecell}
+\usepackage{ntheorem}
+\usepackage{caption}
+\newgeometry{tmargin=2.9cm}
+\usepackage{array}
+\usepackage{floatrow}
+\newcolumntype{M}[1]{>{\centering\arraybackslash}m{#1}} 
+
+\floatsetup[table]{capposition=top}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\fancyhead[L]{\hyperlink{spis_tresci}{\textbf{← Spis treści}}}
+
+\DeclareMathOperator{\arcsinh}{arcsinh}
+\theoremstyle{break}
+\newtheorem{df}{Definicja}
+\newtheorem{tw}{Twierdzenie}
+\title{\huge\textbf{Porównanie dokładności złożonych kwadratur Newtona-Cotesa }}
+\author{Łukasz Schab}
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2,
+}
+\lstset{style=mystyle}
+
+\begin{document}
+	\maketitle
+	\thispagestyle{empty}
+	\newpage
+	\hypertarget{spis_tresci}{}
+	\tableofcontents
+	\newpage
+	\section{Wstęp}
+	
+Celem tego projektu jest porównanie dokładności złożonych kwadratur Newtona-Cotesa. Rozważane kwadratury:
+\begin{itemize}
+	\item Kwadratura prostokątów, w tym:
+	\begin{enumerate}
+		\item Metoda prawego punktu
+		\item Metoda środkowego punktu
+		\item Metoda lewego punktu
+	\end{enumerate}
+	\item Kwadratura trapezów
+	\item Kwadratura Simpsona
+\end{itemize}
+
+Do analizy tych kwadratur zostaną użyte własnoręcznie zaimplementowane funkcje w języku Octave.
+
+\section{Kwadratury}
+
+\subsection{Ogólne definicje}
+
+\begin{df}[Kwadratura prosta]
+	Kwadraturą nazywamy funkcjonał liniowy 
+	$$Q:F\rightarrow \mathbb{R}$$ postaci
+	$$Q(f) = \sum_{i=0}^{n}A_if(x_i)$$
+	gdzie $x_i$ są punktami z $[a,b]$ nazywanymi węzłami kwadratury, a $A_i$ są pewnymi współczynnikami rzeczywistymi, nazywanymi współczynnikami kwadratury
+\end{df}
+	
+\begin{df}[Kwadratura interpolacyjna]
+	Kwadraturę $Q_{n}^{'}$ opartą na n+1 węzłach nazywamy interpolacyjną, jeśli: $$Q_{n}^{'}(f) = \int_{a}^{b}w_f(x)dx$$
+	gdzie $w_f$ jest wielomianem interpolacyjnym funkcji $f$ stopnia co najwyżej , opartym na tych węzłach
+\end{df}
+
+\begin{df}[Kwadratura Newtona-Cotesa]
+	Kwadratury interpolacyjne oparte na węzłach równoodległych, tj:
+	$$x_i = a + \frac{b-a}{n}i,\ 0\leq i \leq n$$
+	nazywamy kwadraturami Newtona-Cotesa
+\end{df}
+\begin{df}[Kwadratura złożona]
+	Dla danego $n$ niech $x_i = a + \frac{(b - a)}{n}i$, $0 \leq i \leq n$ 
+	oraz niech dla każdego $i$ ($1 \leq i \leq n$) węzły $t_{i,j} \in [x_{i-1}, x_i]$, $0 \leq j \leq r$ będą dowolnie wybrane.
+	
+	Kwadraturą złożoną nazywamy kwadraturę postaci
+	
+	$$
+	\overline{Q}(f) = \int_{a}^{b} \overline{w}_f(x)\, dx,
+	$$
+	
+	gdzie $\overline{w}_f$ jest na każdym przedziale wielomianem interpolacyjnym funkcji $f$ stopnia co najwyżej $r$ opartym na węzłach $t_{i,j}$.
+\end{df}
+
+\subsection{Złożona kwadratura prostokątów}
+\subsubsection{Definicja}
+Niech \( h = \frac{b - a}{n} \)
+Złożoną kwadraturę prostokątów możemy skonstruować na 3 różne sposoby, opisane następującymi formułami:
+
+\begin{itemize}
+	\item \textbf{Metoda punktu środkowego}
+	
+	$$
+	\int_a^b f(x)\,dx \approx R_n(f) = h \sum_{i=1}^{n} f\left( a + ih - \frac{h}{2} \right)
+	$$
+	
+	\item \textbf{Metoda lewego punktu}
+	
+	$$
+	\int_a^b f(x)\,dx \approx R_n(f) = h \sum_{i=1}^{n} f\left( a + (i - 1)h \right)
+	$$
+	
+	\item \textbf{Metoda prawego punktu}
+	
+	$$
+	\int_a^b f(x)\,dx \approx R_n(f) = h \sum_{i=1}^{n} f\left( a + ih \right)
+	$$
+	
+\end{itemize}
+
+\subsubsection{Implementacja}
+\textbf{Argumenty funkcji:}
+\begin{itemize}
+	\item \texttt{f} - całkowana funkcja
+	\item \texttt{n} - liczba iteracji
+	\item \texttt{a},\texttt{b} - końce przedziału całkowania
+\end{itemize}
+\textbf{Wartości funkcji:}
+\begin{itemize}
+	\item \texttt{zero} - oszacowanie miejsca zerowego
+\end{itemize}
+
+\textbf{Metoda punktu środkowego punktu}
+
+\begin{lstlisting}[language = Octave,lastline=8]
+function quadrature = midrectangle(f,n,a,b)
+	h = (b-a)/n;
+	quadrature = 0;
+	for i = 1:n
+		quadrature += f(a+i*h-h/2);
+	endfor
+	quadrature = quadrature * h;
+endfunction
+
+\end{itemize}
+\end{lstlisting}
+
+\textbf{Metoda lewego punktu}
+
+\begin{lstlisting}[language = Octave,lastline=8]
+function quadrature = leftrectangle(f,n,a,b)
+	h = (b-a)/n;
+	quadrature = 0;
+	for i = 1:n
+		quadrature += f(a+(i-1)*h);
+	endfor
+	quadrature = quadrature * h;
+endfunction
+
+\end{itemize}
+\end{lstlisting}
+\newpage
+
+\textbf{Metoda prawego punktu}
+
+\begin{lstlisting}[language = Octave,lastline=8]
+function quadrature = rightrectangle(f,n,a,b)
+	h = (b-a)/n;
+	quadrature = 0;
+	for i = 1:n
+		quadrature += f(a+i*h);
+	endfor
+	quadrature = quadrature * h;
+endfunction
+\end{itemize}
+\end{lstlisting}
+
+\subsection{Złożona kwadratura trapezów}
+\subsubsection{Definicja}
+
+Niech \( h = \frac{b - a}{n} \).
+Złożoną kwadraturę trapezów opisuje następująca formuła
+
+$$
+\int_a^b f(x)\,dx \approx \overline{T}_n(f) = h \left( \frac{f(a) + f(b)}{2} + \sum_{i=1}^{n-1} f\left( a + ih \right) \right)
+$$
+
+\subsubsection{Implementacja}
+
+\textbf{Argumenty funkcji:}
+\begin{itemize}
+	\item \texttt{f} - całkowana funkcja
+	\item \texttt{n} - liczba iteracji
+	\item \texttt{a},\texttt{b} - końce przedziału całkowania
+\end{itemize}
+\textbf{Wartości funkcji:}
+\begin{itemize}
+	\item \texttt{zero} - oszacowanie miejsca zerowego
+\end{itemize}
+
+
+\begin{lstlisting}[language = Octave,lastline=8]
+function quadrature = trapezoid(f,n,a,b)
+	h = (b-a)/n;
+	quadrature = 0;
+	for i = 1:(n-1)
+		quadrature += f(a+i*h);
+	endfor
+	quadrature += (f(a)+f(b))/2;
+	quadrature = quadrature * h;
+	endfunction
+\end{lstlisting}
+
+\subsection{Złożona kwadratura Simpsona}
+\subsubsection{Definicja}
+Niech \( h = \frac{b - a}{n} \).
+Złożoną kwadraturę Simpsona opisuje następująca formuła
+
+
+\[
+\int_a^b f(x)\,dx \approx \overline{P}_n(f) = \frac{h}{3} \left( \frac{f(a) + f(b)}{2} + \sum_{i=1}^{n-1} f\left( a + ih \right) + 2 \sum_{i=0}^{n-1} f\left( a + ih + \frac{h}{2} \right) \right).
+\]
+
+\subsubsection{Implementacja}
+
+\textbf{Argumenty funkcji:}
+\begin{itemize}
+	\item \texttt{f} - całkowana funkcja
+	\item \texttt{n} - liczba iteracji
+	\item \texttt{a},\texttt{b} - końce przedziału całkowania
+\end{itemize}
+\textbf{Wartości funkcji:}
+\begin{itemize}
+	\item \texttt{zero} - oszacowanie miejsca zerowego
+\end{itemize}
+
+
+\begin{lstlisting}[language = Octave,lastline=12]
+function quadrature = simpson(f,n,a,b)
+	h = (b-a)/n;
+	quadrature = 0;
+	for i = 1:(n-1)
+		quadrature += f(a+i*h);
+	endfor
+	for i = 0:(n-1)
+		quadrature += 2*f(a+i*h+h/2);
+	endfor
+	quadrature += (f(a)+f(b))/2;
+	quadrature = quadrature * h/3;
+endfunction
+
+\end{lstlisting}
+
+\section{Funkcje testowe}
+
+\subsection{Funkcja $\boldsymbol{f}$ }
+$$f(x) = e^{-x^2}\arctan(x), \ x \in \mathbb{R}$$
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale = 0.05]{wykresf.png}
+\end{figure}
+
+Funkcja $f$ jest iloczynem funkcji Gaussa oraz funkcji odwrotnej do funkcji tangens. Jest to funkcja ciągła, w $\pm \infty$ dąży ona do 0, posiada minimum oraz maksimum globalne, na przedziałach odpowiednio $(-1,0)$ oraz $(0,1)$.
+
+\textbf{Rozważany przedział:} $[-1,2]$
+
+\newpage
+
+\subsection{Funkcja $\boldsymbol{g}$ }
+
+$$g(x) = {}^3 x, \ x \in \mathbb{R}_+$$
+
+\begin{figure}[h!]
+	\centering
+	\includegraphics[scale = 0.05]{wykresg.png}
+\end{figure}
+
+Funkcja $g$ jest trzecią tetracją argumentu, jest ona ciągła w całej swojej dziedzinie, oraz wykazuje się ogromnie szybkim przyrostem wartości wraz z przyrostem argumentu
+
+\textbf{Rozważany przedział:} $[0,3]$
+
+\subsection{Funkcja $\boldsymbol{h}$}
+$$h(x) = \sum_{n=0}^{10}\left(\frac{1}{2}\right)^{n}\cos\left(3^{n}\pi\left(x-\pi\right)\right), \ x \in \mathbb{R}$$
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale = 0.05]{wykresh.png}
+\end{figure}
+
+Funkcja $h$  jest funkcją Weierstrassa o parametrach $a = \frac{1}{2}$ oraz $b = 3$ (nie spełniają one definicyjnego warunku tj. $ab>1+\frac{3}{2}\pi$, jednakże nie jest on wymagany w naszych rozważaniach) obcięta do pierwszych 10 członów sumy, oraz przesunięta o $\pi$. Modyfikując ją w taki sposób oczywiście tracimy jej najciekawszą własność tj. brak istnienia pochodnej w każdym punkcie dziedziny, jednakże w naszych rozważaniach własność ta jakkolwiek ciekawa by nie była i tak nie jest istotna, ponieważ nie badamy funkcji pochodnych
+. Funkcja którą otrzymujemy jest wciąż bardzo interesująca, jest ona ciągła, wykazuje wielką  wrażliwość na nawet najmniejsze zmiany argumentu, oraz charakter oscylacyjny wzdłuż pewnej sinusoidy połączony z ciągłymi oraz prędkimi wzrostami oraz spadkami wartości.
+
+\textbf{Rozważany przedział:} $[0,3]$
+
+\subsection{Funkcja $\boldsymbol{k}$ }
+$$k(x) =
+\left( \frac{4}{3}x - \frac{2}{3} \right)^3 
+\operatorname{arcsinh} \left( 
+\frac{44x + 25 \cos \left( \left( \frac{4}{3}x - \frac{2}{3} \right)^9 \right) - 22}
+{e^{\left( \frac{4}{3}x - \frac{2}{3} \right)^4}} 
+\right)
+\ x \in \mathbb{R}$$
+\begin{figure}[h]
+	\centering
+	\includegraphics[scale = 0.05]{wykresk.png}
+\end{figure}
+
+Funkcja $k$ jest iloczynem funkcji potęgowej oraz funkcji odwrotnej do sinusa hiperbolicznego, złożonej z ilorazem kombinacji liniowej funkcji liniowej oraz cosinusa którego argumentem jest funkcja wielomianowa i funkcji wykładniczej o podstawie e. Funkcja $k$ jest funkcją ciągłą, na przedziałach $(-\infty,-1)$ oraz $(1,+\infty)$ wykazuje ona charakter oscylacyjny, wokół rosnącej krzywej eksponencjalnej w przypadku lewego przedziału, zaś malejącej w przypadku prawego. Na pozostałej części dziedziny, przyjmuje ona formę przypominającą funkcję wielomianową.
+
+\textbf{Rozważany przedział:} $[-1,2]$
+\newpage
+
+\section{Metodologia Badawcza}
+Badanie dokładności kwadratur zostanie przeprowadzone w dwóch etapach.
+Każda kwadratura będzie analizowana kolejno w dokładnie ten sam sposób, równolegle na każdej z funkcji testowych, po przebadaniu każdej z nich, wyniki zostaną ze sobą zestawione w celu porównania ich dokładności ze sobą.\\
+Przedziały na których rozważane będą funkcje zostały znormalizowane, tzn. ich długość jest stała i równa 3 (wybór tej konkretnej liczby jest spowodowany tylko i wyłącznie procesem empirycznego doboru przedziałów). Umożliwia to rzetelne porównywanie i zestawianie ze sobą wyników działania konkretnej kwadratury na różnych funkcjach testowych, ponieważ niweluje to wpływ długości przedziału na potrzebną liczbę węzłów do osiągnięcia konkretnej precyzji, oraz sprawia że to jedynie charakter funkcji wpływa na wynik działania owej kwadratury.
+
+W celu obliczania precyzji kwadratury, potrzebna jest dokładna wartość całki, wartości te zostały pozyskane przy pomocy środowiska WolframAlpha, jeśli dokładna wartość całki nie była możliwa do uzyskania, za dokładną jej wartość obierana została aproksymacja z dokładnością do $10^{-18}$.
+\subsection{Etap I}
+W tym etapie zostanie przeanalizowany współczynnik precyzji kwadratury, oznaczany dalej jako $\xi(Q_n(f))$, oraz zdefiniowany w następujący sposób, w zależności od liczby węzłów, oznaczanej jako $n$.
+\begin{df}[Współczynnik precyzji kwadratury]
+	$$\xi(Q_n(f)) = |Q_n(f) - I|$$
+	gdzie
+	\begin{itemize}
+		\item $I = \int_{a}^{b}f(x)dx$ - dokładna wartość całki funkcji $f$ na przedziale $[a,b]$
+		\item $Q_n(f)$ - kwadratura funkcji f na przedziale $[a,b]$ oparta na n węzłach
+	\end{itemize}
+\end{df}
+
+Z definicji łatwo zauważyć iż jeśli wartość kwadratury będzie bliższa dokładnej wartości całki, to współczynnik precyzji będzie niższy, zatem wynikiem bardziej precyzyjnym będziemy dalej nazywać taki, dla którego współczynnik precyzji osiągnął niższą wartość.
+\subsection{Etap II}
+W tym etapie przeanalizowane zostaną miary precyzji kwadratury
+Przyjmijmy następujące oznaczenia:
+\begin{itemize}
+	\item $f$ - funkcja całkowalna w sensie Riemanna na przedziale $[a,b]$
+	\item $I$ - dokładna wartość całki funkcji $f$ na przedziale $[a,b]$
+	\item $Q_n(f)$ - kwadratura funkcji f na przedziale $[a,b]$ oparta na n węzłach
+	\item $\xi(Q_n(f))$ - precyzja kwadratury $Q_n(f)$
+	\item $f_1(x)=f(x),\ f_2(x) = g(x), \ f_3(x)= h(x),\ f_4(x) = k(x)$
+	\item $\vec{P}(Q_n(f))$ - wektor precyzji kwadratury $Q_n(f)$, zdefiniowany w sposób następujący:
+\end{itemize}
+	\begin{df}[Wektor precyzji]
+	$$\vec{P}(Q_n(f)) = \sum_{i=1}^{n}\left(\xi(Q_i(f))\cdot \vec{e}_i\right)$$
+	gdzie:
+	\begin{itemize}
+		\item$ \vec{e}_i$ - $i$-ty wektor bazy kanonicznej $n$-wymiarowej przestrzeni euklidesowej 
+	\end{itemize}
+\end{df}
+
+Zdefiniujmy teraz rozważane miary precyzji.
+\begin{df}[Average Absolute Precision(AAP)]
+	$$AAP(\vec{P}(Q_n(f))) = \frac{1}{n}\sum_{i=1}^{n}\xi(Q_i(f))$$
+\end{df}
+\textit{AAP} jest średnią z precyzji kwadratur opartych na na węzłach o liczebnościach przebiegających zbiór $\mathbb{Z}_{n+1} \setminus \left\{0\right\}$.
+\begin{df}[Average Relative Precisionn (ARP)]
+	$$ARP(\vec{P}(Q_n(f))) = \frac{1}{n\cdot I}\sum_{i=1}^{n}\xi(Q_i(f)) =
+	\frac{1}{I}ARP(\vec{P}(Q_n(f))) $$
+\end{df}
+\textit{ARP} wyraża stosunek \textit{AAP} do dokładnej wartości całki.
+\begin{df}[Average Absolute Precision Per Point (AAPPP)]
+	$$AAPPP(\vec{P}(Q_n(f))) = \frac{1}{n}\sum_{i=1}^{n}\frac{\xi(Q_i(f))}{i}$$
+\end{df}
+\textit{AAPPP} jest średnią z precyzji kwadratur opartych na węzłach o liczebnościach przebiegających zbiór $\mathbb{Z}_{n+1} \setminus \left\{0\right\}$ ważonych ilością punktów pośrednich.
+\begin{df}[Average Relative Precision Per Point (ARPPP)]
+	$$ARPPP(\vec{P}(Q_n(f))) = \frac{1}{n\cdot I}\sum_{i=1}^{n}\frac{\xi(Q_i(f))}{i} = \frac{AAPPP(\vec{P}(Q_n(f))}{I}$$
+\end{df}
+\textit{ARPPPP} wyraża stosunek \textit{AAPPP} do dokładnej wartości całki.
+\begin{df}[Average Absolute Precision Increase Per Point Added(AAPIPPA)]
+	$$AAPIPPA(\vec{P}(Q_n(f))) = \frac{1}{n}\sum_{i=i}^{n-1}\left( \xi(Q_n(f)) - \xi(Q_{n+1}(f))) \right)$$
+\end{df}
+\textit{AAPIPPA} jest średnim przyrostem precyzji, dla kwadratur opartych na węzłach przebiegających zbiór $\mathbb{Z}_{n+1} \setminus \left\{0\right\}$, przy dodaniu jednego węzła.
+\begin{df}[Average Relative Precision Increase Per Point Added(ARPIPPA)]
+	$$ARPIPPA(\vec{P}(Q_n(f))) = \frac{1}{n\cdot I}\sum_{i=i}^{n-1}\left( \xi(Q_n(f)) - \xi(Q_{n+1}(f))) \right) = \frac{AAPIPPA(\vec{P}(Q_n(f)))}{I}$$
+\end{df}
+\textit{ARPIPPA} wyraża stosunek \textit{AAPIPPA} do dokładnej wartości całki.\\ \\
+W naszych rozważaniach dla miar precyzji długość wektora precyzji będzie stała i równa 1000.
+\newpage
+\section{Badanie dokładności}
+\subsection{Kwadratura prostokątów oparta na lewym punkcie}
+\subsubsection{Etap I}
+
+\begin{table}[h!]
+	\caption{Wartość oraz precyzja kwadratury prostokątów opartej na lewym punkcie w zależności od liczby węzłów dla funkcji $f$ oraz $g$}
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(f)}$ & $\boldsymbol{\xi(Q_n(f))}$ 
+		& $\boldsymbol{Q_n(g)}$ & $\boldsymbol{\xi(Q_n(g))}$  \\\hline
+10   & 7,80E-02 & 4,40E-02 & 6,03E+05 & 1,11E+11 \\
+20   & 1,00E-01 & 2,26E-02 & 1,50E+08 & 1,11E+11 \\
+30   & 1,07E-01 & 1,52E-02 & 1,39E+09 & 1,10E+11 \\
+40   & 1,11E-01 & 1,14E-02 & 4,42E+09 & 1,07E+11 \\
+50   & 1,13E-01 & 9,18E-03 & 8,89E+09 & 1,02E+11 \\
+60   & 1,14E-01 & 7,66E-03 & 1,41E+10 & 9,69E+10 \\
+70   & 1,16E-01 & 6,58E-03 & 1,95E+10 & 9,15E+10 \\
+80   & 1,16E-01 & 5,76E-03 & 2,48E+10 & 8,63E+10 \\
+90   & 1,17E-01 & 5,12E-03 & 2,97E+10 & 8,13E+10 \\
+100  & 1,18E-01 & 4,61E-03 & 3,43E+10 & 7,67E+10 \\
+110  & 1,18E-01 & 4,20E-03 & 3,86E+10 & 7,24E+10 \\
+120  & 1,18E-01 & 3,85E-03 & 4,25E+10 & 6,85E+10 \\
+130  & 1,19E-01 & 3,55E-03 & 4,60E+10 & 6,50E+10 \\
+140  & 1,19E-01 & 3,30E-03 & 4,93E+10 & 6,17E+10 \\
+150  & 1,19E-01 & 3,08E-03 & 5,22E+10 & 5,88E+10 \\
+160  & 1,19E-01 & 2,89E-03 & 5,49E+10 & 5,61E+10 \\
+170  & 1,19E-01 & 2,72E-03 & 5,74E+10 & 5,36E+10 \\
+180  & 1,20E-01 & 2,57E-03 & 5,97E+10 & 5,13E+10 \\
+190  & 1,20E-01 & 2,43E-03 & 6,18E+10 & 4,92E+10 \\
+200  & 1,20E-01 & 2,31E-03 & 6,38E+10 & 4,72E+10 \\
+210  & 1,20E-01 & 2,20E-03 & 6,56E+10 & 4,54E+10 \\
+220  & 1,20E-01 & 2,10E-03 & 6,73E+10 & 4,37E+10 \\
+230  & 1,20E-01 & 2,01E-03 & 6,89E+10 & 4,21E+10 \\
+240  & 1,20E-01 & 1,93E-03 & 7,03E+10 & 4,07E+10 \\
+250  & 1,20E-01 & 1,85E-03 & 7,17E+10 & 3,93E+10 \\
+		\hline
+		\end{tabularx}
+\end{table}
+
+Można zauważyć iż dla funkcji $f$, osiągnęliśmy relatywnie wysoką precyzję już przy 180 węzłach. Jednakże w wypadku funkcji $g$ nawet przy 250 węzłach osiągnięta precyzja jest skrajnie niska.
+\newpage
+
+\begin{table}[h!]
+	\caption{Wartość oraz precyzja kwadratury prostokątów opartej na lewym punkcie w zależności od liczby węzłów dla funkcji $h$ oraz $k$}
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(h)}$ & $\boldsymbol{\xi(Q_n(h))}$ 
+		& $\boldsymbol{Q_n(k)}$ & $\boldsymbol{\xi(Q_n(k)}$  \\\hline
+
+ 10 & -3,5831E-01 & 3,3837E-03 & 3,3546E+00 & 4,2537E-02 \\ 
+20 & -3,4300E-01 & 1,8690E-02 & 3,3986E+00 & 8,6566E-02 \\ 
+30 & -4,2205E-01 & 6,0355E-02 & 3,3525E+00 & 4,0503E-02 \\ 
+40 & -2,6229E-01 & 9,9400E-02 & 3,3564E+00 & 4,4374E-02 \\ 
+50 & -4,2845E-01 & 6,6760E-02 & 3,2871E+00 & 2,4988E-02 \\ 
+60 & -3,7956E-01 & 1,7866E-02 & 3,3249E+00 & 1,2877E-02 \\ 
+70 & -4,0994E-01 & 4,8246E-02 & 3,3372E+00 & 2,5208E-02 \\ 
+80 & -3,8657E-01 & 2,4878E-02 & 3,3374E+00 & 2,5398E-02 \\ 
+90 & -3,9955E-01 & 3,7855E-02 & 3,3140E+00 & 1,9893E-03 \\ 
+100 & -3,9049E-01 & 2,8794E-02 & 3,2968E+00 & 1,5290E-02 \\ 
+110 & -3,8608E-01 & 2,4386E-02 & 3,3208E+00 & 8,7740E-03 \\ 
+120 & -3,5258E-01 & 9,1121E-03 & 3,3206E+00 & 8,5674E-03 \\ 
+130 & -3,9024E-01 & 2,8544E-02 & 3,2990E+00 & 1,3082E-02 \\ 
+140 & -3,8599E-01 & 2,4295E-02 & 3,3212E+00 & 9,1824E-03 \\ 
+150 & -3,8361E-01 & 2,1916E-02 & 3,3060E+00 & 6,0633E-03 \\ 
+160 & -3,8229E-01 & 2,0599E-02 & 3,3146E+00 & 2,5625E-03 \\ 
+170 & -3,8108E-01 & 1,9385E-02 & 3,3107E+00 & 1,3390E-03 \\ 
+180 & -3,8441E-01 & 2,2721E-02 & 3,3140E+00 & 1,9301E-03 \\ 
+190 & -3,7608E-01 & 1,4384E-02 & 3,3095E+00 & 2,5500E-03 \\ 
+200 & -3,7613E-01 & 1,4435E-02 & 3,3149E+00 & 2,8234E-03 \\ 
+210 & -3,7555E-01 & 1,3860E-02 & 3,3093E+00 & 2,7318E-03 \\ 
+220 & -3,7696E-01 & 1,5263E-02 & 3,3141E+00 & 2,0509E-03 \\ 
+230 & -3,7469E-01 & 1,3001E-02 & 3,3114E+00 & 5,9908E-04 \\ 
+240 & -3,7435E-01 & 1,2654E-02 & 3,3112E+00 & 8,6992E-04 \\ 
+250 & -3,7342E-01 & 1,1730E-02 & 3,3132E+00 & 1,1997E-03 \\ \hline
+		
+		\end{tabularx}
+\end{table}
+
+Co ciekawe, w przypadku funkcji $h$ zdecydowanie najwyższą precyzję osiągnięto w przypadku $n=10$, jednakże w pozostałych przypadkach osiągnięta precyzja jest również dość wysoka. Jednakże dla funkcji k osiągnięte zostały znacznie wyższe precyzje, w przypadku 230 oraz 240 węzłów są one rzędu $10^{-4}$.
+
+\newpage
+\textbf{Wykresy wartości oraz precyzji kwadratury prostokątów opartej na lewym punkcie, w zależności od liczby węzłów, dla każdej z funkcji testowych.}
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $f$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fleftquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fleftprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $g$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gleftquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gleftprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $h$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hleftquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hleftprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $k$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{kleftquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{kleftprec.png}
+	\end{minipage}
+\end{figure}
+\newpage
+
+\newpage
+\subsubsection{Etap II}
+
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}X
+			||>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{f_1}$ & $\boldsymbol{f_2}$ 
+		& $\boldsymbol{f_3}$ & $\boldsymbol{f_4}$  \\\hline
+		
+		$AAP(\vec{P}(Q_{1000}(f_i)))$ & 0,003676212 & 32629576860 & 0,021410971 & 0,015761548 \\
+		$ARP(\vec{P}(Q_{1000}(f)_i))$ & 0,030101053 & 0,293953315 & 0,059196532 & 0,004758864 \\ 
+		$AAPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,001157622 & 642169396,9 & 0,004257215 & 0,006617694 \\ 
+		$ARPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,009478681 & 0,005785175 & 0,011770245 & 0,001998072 \\ 
+		$AAPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,000987998 & 89750308,47 & 0,002486136 & 0,003311791 \\ 
+		$ARPIPPA(\vec{P}(Q_{1000}(f_i))$ & 0,008089788 & 0,000808543 & 0,006873608 & 0,000999925 \\
+		\hline
+		
+	\end{tabularx}
+	\caption{Miary precyzji kwadratury prostokątów opartej na lewym punkcie }
+\end{table}
+AAP w przypadku funkcji $f_2$ jest zdecydowanie najwyższe, przy przejściu na miarę względną ARP ta różnica się znacznie zmniejsza, jednakże ta miara i tak jest najwyższa, co oznacza iż średnio osiągamy zdecydowanie najniższe precyzje na tej funkcji, najwyższe zaś jest w tym przypadku dla funkcji $f_4$.
+
+
+AAPPP również osiąga najwyższą wartość dla funkcji $f_2$, jednakże tutaj w przypadku miary względnej sytuacja ulega zmianie i najwyższą wartość tej miary uzyskujemy dla funkcji $f_3$, co oznacza iż pomimo tego iż stosunek precyzji do liczby węzłów jest najwyższy dla funkcji $f_2$ to po uwzględnieniu rzędu dokładnej wartości całki to $f_3$ okazuje się najgorsza pod tym względem.
+
+
+AAPIPPA jak poprzednie miary bezwględne osiąga najwyższą wartość dla funkcji $f_2$, jednakże dla ARPIPPA najwyższa wartość jest osiągana dla funkcji $f_1$, jednakże nie różni się ona znacznie od tej dla $f_2$, zatem dla tych dwóch funkcji zachodzi relatywnie największy wzrost precyzji przy zwiększaniu liczby węzłów.
+
+\newpage
+\subsection{Kwadratura prostokątów oparta na prawym punkcie}
+\subsubsection{Etap I}
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(f)}$ & $\boldsymbol{\xi(Q_n(f))}$ 
+		& $\boldsymbol{Q_n(g)}$ & $\boldsymbol{\xi(Q_n(g))}$  \\ \hline
+		 10 & 1,7093E-01 & 4,8802E-02 & 2,2877E+12 & 2,1767E+12 \\
+20 & 1,4592E-01 & 2,3787E-02 & 1,1440E+12 & 1,0330E+12 \\ 
+30 & 1,3785E-01 & 1,5725E-02 & 7,6395E+11 & 6,5294E+11 \\ 
+40 & 1,3387E-01 & 1,1744E-02 & 5,7634E+11 & 4,6534E+11 \\ 
+50 & 1,3150E-01 & 9,3713E-03 & 4,6642E+11 & 3,5542E+11 \\ 
+60 & 1,2993E-01 & 7,7962E-03 & 3,9537E+11 & 2,8437E+11 \\ 
+70 & 1,2880E-01 & 6,6744E-03 & 3,4630E+11 & 2,3529E+11 \\ 
+80 & 1,2796E-01 & 5,8348E-03 & 3,1071E+11 & 1,9971E+11 \\ 
+90 & 1,2731E-01 & 5,1828E-03 & 2,8391E+11 & 1,7291E+11 \\ 
+100 & 1,2679E-01 & 4,6619E-03 & 2,6311E+11 & 1,5211E+11 \\ 
+110 & 1,2637E-01 & 4,2361E-03 & 2,4656E+11 & 1,3555E+11 \\ 
+120 & 1,2601E-01 & 3,8816E-03 & 2,3311E+11 & 1,2211E+11 \\ 
+130 & 1,2571E-01 & 3,5819E-03 & 2,2199E+11 & 1,1099E+11 \\ 
+140 & 1,2545E-01 & 3,3251E-03 & 2,1266E+11 & 1,0166E+11 \\ 
+150 & 1,2523E-01 & 3,1026E-03 & 2,0473E+11 & 9,3728E+10 \\ 
+160 & 1,2504E-01 & 2,9081E-03 & 1,9791E+11 & 8,6911E+10 \\ 
+170 & 1,2487E-01 & 2,7365E-03 & 1,9200E+11 & 8,0993E+10 \\ 
+180 & 1,2471E-01 & 2,5841E-03 & 1,8681E+11 & 7,5810E+10 \\ 
+190 & 1,2458E-01 & 2,4477E-03 & 1,8224E+11 & 7,1236E+10 \\ 
+200 & 1,2445E-01 & 2,3250E-03 & 1,7817E+11 & 6,7172E+10 \\ 
+210 & 1,2434E-01 & 2,2140E-03 & 1,7454E+11 & 6,3538E+10 \\ 
+220 & 1,2424E-01 & 2,1132E-03 & 1,7127E+11 & 6,0270E+10 \\ 
+230 & 1,2415E-01 & 2,0211E-03 & 1,6832E+11 & 5,7316E+10 \\ 
+240 & 1,2407E-01 & 1,9367E-03 & 1,6564E+11 & 5,4634E+10 \\ 
+250 & 1,2399E-01 & 1,8591E-03 & 1,6319E+11 & 5,2188E+10 \\ \hline
+
+		
+	\end{tabularx}
+	
+		\caption{Wartość oraz precyzja kwadratury prostokątów opartej na prawym punkcie w zależności od liczby węzłów dla funkcji $f$ oraz $g$}
+\end{table}
+
+Wnioski z tej tabeli są analogiczne jak w przypadku metody opartej na lewym punkcie.
+\newpage
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(h)}$ & $\boldsymbol{\xi(Q_n(h))}$ 
+		& $\boldsymbol{Q_n(k)}$ & $\boldsymbol{\xi(Q_n(k))}$  \\\hline
+10 & 2,1236E-01 & 5,7406E-01 & 3,3546E+00 & 4,2523E-02 \\
+20 & -5,7666E-02 & 3,0403E-01 & 3,3986E+00 & 8,6559E-02 \\ 
+30 & -2,3182E-01 & 1,2987E-01 & 3,3525E+00 & 4,0499E-02 \\ 
+40 & -1,1962E-01 & 2,4207E-01 & 3,3564E+00 & 4,4371E-02 \\ 
+50 & -3,1432E-01 & 4,7375E-02 & 3,2870E+00 & 2,4991E-02 \\ 
+60 & -2,8445E-01 & 7,7246E-02 & 3,3249E+00 & 1,2874E-02 \\ 
+70 & -3,2841E-01 & 3,3278E-02 & 3,3372E+00 & 2,5207E-02 \\ 
+80 & -3,1524E-01 & 4,6456E-02 & 3,3374E+00 & 2,5396E-02 \\ 
+90 & -3,3614E-01 & 2,5554E-02 & 3,3140E+00 & 1,9878E-03 \\ 
+100 & -3,3342E-01 & 2,8273E-02 & 3,2967E+00 & 1,5291E-02 \\ 
+110 & -3,3420E-01 & 2,7493E-02 & 3,3208E+00 & 8,7728E-03 \\ 
+120 & -3,0502E-01 & 5,6668E-02 & 3,3206E+00 & 8,5663E-03 \\ 
+130 & -3,4634E-01 & 1,5354E-02 & 3,2990E+00 & 1,3083E-02 \\ 
+140 & -3,4523E-01 & 1,6467E-02 & 3,3212E+00 & 9,1814E-03 \\ 
+150 & -3,4556E-01 & 1,6129E-02 & 3,3060E+00 & 6,0642E-03 \\ 
+160 & -3,4662E-01 & 1,5068E-02 & 3,3146E+00 & 2,5616E-03 \\ 
+170 & -3,4751E-01 & 1,4184E-02 & 3,3107E+00 & 1,3398E-03 \\ 
+180 & -3,5271E-01 & 8,9826E-03 & 3,3140E+00 & 1,9293E-03 \\ 
+190 & -3,4604E-01 & 1,5651E-02 & 3,3095E+00 & 2,5507E-03 \\ 
+200 & -3,4759E-01 & 1,4099E-02 & 3,3149E+00 & 2,8227E-03 \\ 
+210 & -3,4838E-01 & 1,3315E-02 & 3,3093E+00 & 2,7324E-03 \\ 
+220 & -3,5102E-01 & 1,0677E-02 & 3,3141E+00 & 2,0502E-03 \\ 
+230 & -3,4988E-01 & 1,1810E-02 & 3,3114E+00 & 5,9967E-04 \\ 
+240 & -3,5057E-01 & 1,1124E-02 & 3,3112E+00 & 8,7048E-04 \\ 
+250 & -3,5060E-01 & 1,1096E-02 & 3,3132E+00 & 1,1991E-03 \\ \hline
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury prostokątów opartej na prawym punkcie w zależności od liczby węzłów dla funkcji $h$ oraz $k$}
+\end{table}
+Wnioski z tej tabeli są analogiczne jak w przypadku metody opartej na lewym punkcie, z wyjątkiem tego iż w tym wypadku dla funkcji $h$ nie osiągnęliśmy zaskakująco dobrej precyzji przy $n=10$.
+
+\newpage
+
+\textbf{Wykresy wartości oraz precyzji kwadratury prostokątów opartej na prawym punkcie, w zależności od liczby węzłów, dla każdej z funkcji testowych.}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $f$}
+	\begin{minipage}{0.48\textwidth} 
+		\centering
+		\includegraphics[width=\textwidth]{frightquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{frightprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $g$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{grightquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{grightprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $h$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hrightquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hrightprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $k$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{krightquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{krightprec.png}
+	\end{minipage}
+\end{figure}
+
+\subsubsection{Etap II}
+
+
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}X
+			||>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{f_1}$ & $\boldsymbol{f_2}$ 
+		& $\boldsymbol{f_3}$ & $\boldsymbol{f_4}$  \\\hline
+		
+		$AAP(\vec{P}(Q_{1000}(f_i)))$ & 0,003390124 & 1,38614E+11 & 0,02472286 & 0,015761797 \\
+		$ARP(\vec{P}(Q_{1000}(f_i)))$ & 0,02775855 & 1,248745609 & 0,068353162 & 0,004758939 \\ 
+		$AAPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,00048993 & 36965780495 & 0,005461994 & 0,006617862 \\ 
+		$ARPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,004011579 & 0,333017304 & 0,015101187 & 0,001998123 \\ 
+		$AAPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,00006037 & 22741288562 & 0,003209187 & 0,003311925 \\ 
+		$ARPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,000494281 & 0,204871709 & 0,008872682 & 0,000999965 \\
+		\hline
+		
+	\end{tabularx}
+	\caption{Miary precyzji kwadratury prostokątów opartej na prawym punkcie.}
+\end{table}
+
+W tym przypadku dysproporcja AAP i ARP dla $f_2$ w porównaniu do innych funkcji testowych jest dużo większa niż w wersji tej metody opartej na lewym punkcie.
+
+
+Podobna sytuacja zachodzi dla AAPPP i ARPPP, gdzie $f_2$ osiąga najwyższą wartość w przypadku obu tych miar.
+
+
+Przy ostatnich dwóch miarach, znów $f_2$ mocniej dominuje wartością niż w przypadku poprzedniej metody.
+
+
+\newpage
+\subsection{Kwadratura prostokątów oparta na środkowym punkcie}
+
+\subsubsection{Etap I}
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(f)}$ & $\boldsymbol{\xi(Q_n(f))}$ 
+		& $\boldsymbol{Q_n(g)}$ & $\boldsymbol{\xi(Q_n(g))}$  \\\hline
+		        10 & 1,2090E-01 & 1,2283E-03 & 2,9899E+08 & 1,1070E+11 \\
+		20 & 1,2183E-01 & 2,9927E-04 & 8,6906E+09 & 1,0231E+11 \\ 
+		30 & 1,2200E-01 & 1,3237E-04 & 2,6792E+10 & 8,4210E+10 \\ 
+		40 & 1,2205E-01 & 7,4334E-05 & 4,5081E+10 & 6,5922E+10 \\ 
+		50 & 1,2208E-01 & 4,7537E-05 & 5,9796E+10 & 5,1206E+10 \\ 
+		60 & 1,2210E-01 & 3,2998E-05 & 7,0847E+10 & 4,0156E+10 \\ 
+		70 & 1,2210E-01 & 2,4237E-05 & 7,9026E+10 & 3,1977E+10 \\ 
+		80 & 1,2211E-01 & 1,8553E-05 & 8,5116E+10 & 2,5886E+10 \\ 
+		90 & 1,2211E-01 & 1,4658E-05 & 8,9713E+10 & 2,1289E+10 \\ 
+		100 & 1,2212E-01 & 1,1872E-05 & 9,3240E+10 & 1,7763E+10 \\ 
+		110 & 1,2212E-01 & 9,8109E-06 & 9,5989E+10 & 1,5014E+10 \\ 
+		120 & 1,2212E-01 & 8,2435E-06 & 9,8165E+10 & 1,2838E+10 \\ 
+		130 & 1,2212E-01 & 7,0238E-06 & 9,9912E+10 & 1,1091E+10 \\ 
+		140 & 1,2212E-01 & 6,0561E-06 & 1,0133E+11 & 9,6696E+09 \\ 
+		150 & 1,2212E-01 & 5,2754E-06 & 1,0250E+11 & 8,4997E+09 \\ 
+		160 & 1,2212E-01 & 4,6365E-06 & 1,0348E+11 & 7,5264E+09 \\ 
+		170 & 1,2212E-01 & 4,1070E-06 & 1,0429E+11 & 6,7086E+09 \\ 
+		180 & 1,2213E-01 & 3,6633E-06 & 1,0499E+11 & 6,0153E+09 \\ 
+		190 & 1,2213E-01 & 3,2878E-06 & 1,0558E+11 & 5,4229E+09 \\ 
+		200 & 1,2213E-01 & 2,9672E-06 & 1,0609E+11 & 4,9129E+09 \\ 
+		210 & 1,2213E-01 & 2,6913E-06 & 1,0653E+11 & 4,4709E+09 \\ 
+		220 & 1,2213E-01 & 2,4522E-06 & 1,0692E+11 & 4,0854E+09 \\ 
+		230 & 1,2213E-01 & 2,2436E-06 & 1,0726E+11 & 3,7473E+09 \\ 
+		240 & 1,2213E-01 & 2,0605E-06 & 1,0755E+11 & 3,4491E+09 \\ 
+		250 & 1,2213E-01 & 1,8990E-06 & 1,0782E+11 & 3,1850E+09 \\ \hline
+		
+		
+	\end{tabularx}
+\caption{Wartość oraz precyzja kwadratury prostokątów opartej na środkowym punkcie w zależności od liczby węzłów dla funkcji $f$ oraz $g$}
+\end{table}
+
+W tym wariancie kwadratury prostokątów, precyzje dla funkcji $f$ oraz $g$ są znacznie wyższe, w przypadku tej drugiej są wciąż one ogromnie niskie, jednakże dla $f$ już przy 110 węzłach otrzymujemy precyzje rzędu $10^{-6}$.
+
+\newpage
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(h)}$ & $\boldsymbol{\xi(Q_n(h))}$ 
+		& $\boldsymbol{Q_n(k)}$ & $\boldsymbol{\xi(Q_n(k))}$  \\\hline
+10 & -3,2770E-01 & 3,3996E-02 & 3,4426E+00 & 1,3059E-01 \\ 
+20 & -1,8158E-01 & 1,8011E-01 & 3,3142E+00 & 2,1821E-03 \\ 
+30 & -3,3707E-01 & 2,4624E-02 & 3,2973E+00 & 1,4750E-02 \\ 
+40 & -5,1085E-01 & 1,4916E-01 & 3,3185E+00 & 6,4218E-03 \\ 
+50 & -3,5252E-01 & 9,1711E-03 & 3,3064E+00 & 5,5921E-03 \\ 
+60 & -3,2560E-01 & 3,6090E-02 & 3,3163E+00 & 4,2582E-03 \\ 
+70 & -3,6204E-01 & 3,4373E-04 & 3,3052E+00 & 6,8437E-03 \\ 
+80 & -3,7801E-01 & 1,6319E-02 & 3,2918E+00 & 2,0273E-02 \\ 
+90 & -3,6928E-01 & 7,5883E-03 & 3,3139E+00 & 1,8709E-03 \\ 
+100 & -3,6177E-01 & 7,4958E-05 & 3,3330E+00 & 2,0937E-02 \\ 
+110 & -3,6783E-01 & 6,1392E-03 & 3,3074E+00 & 4,6723E-03 \\ 
+120 & -3,9611E-01 & 3,4420E-02 & 3,3017E+00 & 1,0307E-02 \\ 
+130 & -3,5598E-01 & 5,7092E-03 & 3,3244E+00 & 1,2404E-02 \\ 
+140 & -3,5982E-01 & 1,8695E-03 & 3,3037E+00 & 8,2995E-03 \\ 
+150 & -3,6093E-01 & 7,5846E-04 & 3,3175E+00 & 5,4912E-03 \\ 
+160 & -3,6047E-01 & 1,2180E-03 & 3,3098E+00 & 2,2687E-03 \\ 
+170 & -3,6165E-01 & 3,9316E-05 & 3,3134E+00 & 1,3489E-03 \\ 
+180 & -3,6631E-01 & 4,6130E-03 & 3,3099E+00 & 2,0913E-03 \\ 
+190 & -3,5943E-01 & 2,2651E-03 & 3,3147E+00 & 2,6589E-03 \\ 
+200 & -3,6022E-01 & 1,4681E-03 & 3,3093E+00 & 2,7215E-03 \\ 
+210 & -3,6087E-01 & 8,2315E-04 & 3,3148E+00 & 2,7422E-03 \\ 
+220 & -3,5891E-01 & 2,7816E-03 & 3,3099E+00 & 2,0968E-03 \\ 
+230 & -3,6051E-01 & 1,1868E-03 & 3,3126E+00 & 5,5682E-04 \\ 
+240 & -3,6072E-01 & 9,7254E-04 & 3,3129E+00 & 8,6401E-04 \\ 
+250 & -3,6104E-01 & 6,5225E-04 & 3,3108E+00 & 1,2072E-03 \\ \hline
+		
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury prostokątów opartej na środkowym punkcie w zależności od liczby węzłów dla funkcji $h$ oraz $k$}
+\end{table}
+
+Tutaj również otrzymano wyższe precyzje niż w przypadku metod poprzednich, jednak dysproporcja tych wyników nie jest aż tak duża jak w przypadku dwóch poprzednich funkcji.
+
+\newpage
+
+\textbf{Wykresy wartości oraz precyzji kwadratury prostokątów opartej na środkowym punkcie, w zależności od liczby węzłów, dla każdej z funkcji testowych.}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $f$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fmidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fmidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $g$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gmidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gmidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $h$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hmidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hmidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $k$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{kmidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{kmidprec.png}
+	\end{minipage}
+\end{figure}
+\newpage
+\subsubsection{Etap II}
+
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}X
+			||>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{f_1}$ & $\boldsymbol{f_2}$ 
+		& $\boldsymbol{f_3}$ & $\boldsymbol{f_4}$  \\\hline
+		
+		$AAP(\vec{P}(Q_{1000}(f_i)))$ & 0,001201551 & 7669445523 & 0,00957362 & 0,019006762 \\
+		$ARP(\vec{P}(Q_{1000}(f_i)))$ & 0,009838378 & 0,069092497 & 0,026468911 & 0,005738687 \\ 
+		$AAPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,001065413 & 499414668,2 & 0,001872384 & 0,00814391 \\
+		$ARPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,008723666 & 0,004499127 & 0,005176721 & 0,00245888 \\ 
+		$AAPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,000961138 & 110192365,1 & 0,00046229 & 0,003312039 \\ 
+		$ARPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,007869857 & 0,000992701 & 0,001278129 & 0,001 \\
+		\hline
+		
+	\end{tabularx}
+\caption{Miary precyzji kwadratury prostokątów opartej na środkowym punkcie.}
+\end{table}
+
+Pierwsze cztery parametry przyjmują znacznie niższe wartości niż w przypadku dwóch poprzednich metod, co potwierdza możliwe do wysnucia z poprzednich tabel oraz wykresów wnioski, iż w przypadku rozważanych funkcji testowych z trzech wariantów kwadratury prostokątów to właśnie ta okazała się najbardziej precyzyjna.
+
+Dwa ostatnie parametry przyjęły niższe, oraz bardziej zbliżone do siebie wartości, co również potwierdza szybsze osiąganie wyników o wyższej precyzji.
+
+
+
+\newpage
+
+
+\subsection{Kwadratura trapezów}
+
+\subsubsection{Etap I}
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(f)}$ & $\boldsymbol{\xi(Q_n(f))}$ 
+		& $\boldsymbol{Q_n(g)}$ & $\boldsymbol{\xi(Q_n(g))}$  \\\hline
+		10 & 1,2455E-01 & 2,4210E-03 & 1,1438E+12 & 1,0328E+12 \\
+		20 & 1,2273E-01 & 5,9633E-04 & 5,7207E+11 & 4,6107E+11 \\ 
+		30 & 1,2239E-01 & 2,6431E-04 & 3,8267E+11 & 2,7166E+11 \\ 
+		40 & 1,2228E-01 & 1,4853E-04 & 2,9038E+11 & 1,7938E+11 \\ 
+		50 & 1,2222E-01 & 9,5017E-05 & 2,3765E+11 & 1,2665E+11 \\ 
+		60 & 1,2219E-01 & 6,5968E-05 & 2,0473E+11 & 9,3726E+10 \\ 
+		70 & 1,2218E-01 & 4,8460E-05 & 1,8289E+11 & 7,1887E+10 \\ 
+		80 & 1,2217E-01 & 3,7098E-05 & 1,6773E+11 & 5,6728E+10 \\ 
+		90 & 1,2216E-01 & 2,9310E-05 & 1,5682E+11 & 4,5816E+10 \\ 
+		100 & 1,2215E-01 & 2,3740E-05 & 1,4873E+11 & 3,7723E+10 \\ 
+		110 & 1,2215E-01 & 1,9619E-05 & 1,4257E+11 & 3,1568E+10 \\ 
+		120 & 1,2215E-01 & 1,6485E-05 & 1,3779E+11 & 2,6785E+10 \\ 
+		130 & 1,2214E-01 & 1,4046E-05 & 1,3400E+11 & 2,3000E+10 \\ 
+		140 & 1,2214E-01 & 1,2111E-05 & 1,3096E+11 & 1,9955E+10 \\ 
+		150 & 1,2214E-01 & 1,0550E-05 & 1,2847E+11 & 1,7472E+10 \\ 
+		160 & 1,2214E-01 & 9,2724E-06 & 1,2642E+11 & 1,5421E+10 \\ 
+		170 & 1,2214E-01 & 8,2136E-06 & 1,2471E+11 & 1,3708E+10 \\ 
+		180 & 1,2214E-01 & 7,3262E-06 & 1,2327E+11 & 1,2263E+10 \\ 
+		190 & 1,2214E-01 & 6,5753E-06 & 1,2204E+11 & 1,1034E+10 \\ 
+		200 & 1,2213E-01 & 5,9342E-06 & 1,2098E+11 & 9,9801E+09 \\ 
+		210 & 1,2213E-01 & 5,3825E-06 & 1,2007E+11 & 9,0692E+09 \\ 
+		220 & 1,2213E-01 & 4,9042E-06 & 1,1928E+11 & 8,2769E+09 \\ 
+		230 & 1,2213E-01 & 4,4870E-06 & 1,1859E+11 & 7,5836E+09 \\ 
+		240 & 1,2213E-01 & 4,1209E-06 & 1,1798E+11 & 6,9736E+09 \\ 
+		250 & 1,2213E-01 & 3,7978E-06 & 1,1744E+11 & 6,4340E+09 \\ \hline
+		
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury trapezów w zależności od liczby węzłów dla funkcji $f$ oraz $g$}
+\end{table}
+
+Można zauważyć iż wyniki osiągnięte dla funkcji $f$ oraz $g$ w przypadku tej kwadratury, są umiarkowanie gorsze od tych uzyskanych w przypadku poprzedniej kwadratury.
+\newpage
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(h)}$ & $\boldsymbol{\xi(Q_n(h))}$ 
+		& $\boldsymbol{Q_n(k)}$ & $\boldsymbol{\xi(Q_n(k))}$  \\\hline
+        10 & -7,2972E-02 & 2,8872E-01 & 3,3546E+00 & 4,2530E-02 \\
+20 & -2,0033E-01 & 1,6136E-01 & 3,3986E+00 & 8,6562E-02 \\ 
+30 & -3,2694E-01 & 3,4757E-02 & 3,3525E+00 & 4,0501E-02 \\ 
+40 & -1,9096E-01 & 1,7073E-01 & 3,3564E+00 & 4,4372E-02 \\ 
+50 & -3,7139E-01 & 9,6926E-03 & 3,2871E+00 & 2,4989E-02 \\ 
+60 & -3,3200E-01 & 2,9690E-02 & 3,3249E+00 & 1,2876E-02 \\ 
+70 & -3,6918E-01 & 7,4840E-03 & 3,3372E+00 & 2,5208E-02 \\ 
+80 & -3,5090E-01 & 1,0789E-02 & 3,3374E+00 & 2,5397E-02 \\ 
+90 & -3,6784E-01 & 6,1505E-03 & 3,3140E+00 & 1,9885E-03 \\ 
+100 & -3,6195E-01 & 2,6077E-04 & 3,2967E+00 & 1,5291E-02 \\ 
+110 & -3,6014E-01 & 1,5534E-03 & 3,3208E+00 & 8,7734E-03 \\ 
+120 & -3,2880E-01 & 3,2890E-02 & 3,3206E+00 & 8,5668E-03 \\ 
+130 & -3,6829E-01 & 6,5949E-03 & 3,2990E+00 & 1,3082E-02 \\ 
+140 & -3,6561E-01 & 3,9139E-03 & 3,3212E+00 & 9,1819E-03 \\ 
+150 & -3,6459E-01 & 2,8938E-03 & 3,3060E+00 & 6,0638E-03 \\ 
+160 & -3,6446E-01 & 2,7653E-03 & 3,3146E+00 & 2,5620E-03 \\ 
+170 & -3,6429E-01 & 2,6009E-03 & 3,3107E+00 & 1,3394E-03 \\ 
+180 & -3,6856E-01 & 6,8694E-03 & 3,3140E+00 & 1,9297E-03 \\ 
+190 & -3,6106E-01 & 6,3352E-04 & 3,3095E+00 & 2,5503E-03 \\ 
+200 & -3,6186E-01 & 1,6786E-04 & 3,3149E+00 & 2,8231E-03 \\ 
+210 & -3,6197E-01 & 2,7205E-04 & 3,3093E+00 & 2,7321E-03 \\ 
+220 & -3,6399E-01 & 2,2929E-03 & 3,3141E+00 & 2,0505E-03 \\ 
+230 & -3,6229E-01 & 5,9548E-04 & 3,3114E+00 & 5,9937E-04 \\ 
+240 & -3,6246E-01 & 7,6473E-04 & 3,3112E+00 & 8,7020E-04 \\ 
+250 & -3,6201E-01 & 3,1702E-04 & 3,3132E+00 & 1,1994E-03 \\ \hline
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury trapezów w zależności od liczby węzłów dla funkcji $h$ oraz $k$}
+\end{table}
+
+W tym wypadku wyniki są bardzo zbliżone do tych osiągniętych przy pomocy kwadratury prostokątów opartej na środkowym punkcie
+
+\newpage
+
+\textbf{Wykresy wartości oraz precyzji kwadratury trapezów opartej na środkowym punkcie, w zależności od liczby węzłów, dla każdej z funkcji testowych.}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $f$} 
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ftrapezoidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ftrapezoidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $g$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gtrapezoidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gtrapezoidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $h$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{htrapezoidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{htrapezoidprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $k$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ktrapezoidquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ktrapezoidprec.png}
+	\end{minipage}
+\end{figure}
+\newpage
+
+\newpage
+\subsubsection{Etap II}
+
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}X
+			||>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{f}$ & $\boldsymbol{g}$ 
+		& $\boldsymbol{h}$ & $\boldsymbol{k}$  \\\hline
+		
+		$AAP(\vec{P}(Q_{1000}(f)))$ & 0,000845881 & 52992204792 & 0,008217001 & 0,015761672 \\ 
+		$ARP(\vec{P}(Q_{1000}(f)))$ & 0,006926124 & 0,477396147 & 0,022718164 & 0,004758902 \\ 
+		$AAPPP(\vec{P}(Q_{1000}(f)))$ & 0,000655079 & 18161805549 & 0,001218153 & 0,006617778 \\
+		$ARPPP(\vec{P}(Q_{1000}(f)))$ & 0,005363825 & 0,163616064 & 0,00336792 & 0,001998097 \\ 
+		$AAPIPPA(\vec{P}(Q_{1000}(f)))$ & 0,000525109 & 11325769127 & 0,000361525 & 0,003311858 \\ 
+		$ARPIPPA(\vec{P}(Q_{1000}(f)))$ & 0,004299622 & 0,102031583 & 0,000999537 & 0,000999945 \\ 
+		\hline
+		
+	\end{tabularx}
+	\caption{Miary precyzji kwadratury trapezów.}
+\end{table}
+
+Uzyskane miary precyzji dla kwadratury trapezów nie różnią się w znaczny sposób od tych uzyskanych dla poprzedniej kwadratury. Co zgadza się z poprzednimi rozważaniami, które sugerowały iż obydwie te kwadratury sprawdziły się bardzo podobnie w przypadku wybranych funkcji testowych.
+
+\newpage
+
+\subsection{Kwadratura Simpsona}
+
+\subsubsection{Etap I}
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(f)}$ & $\boldsymbol{\xi(Q_n(f))}$ 
+		& $\boldsymbol{Q_n(g)}$ & $\boldsymbol{\xi(Q_n(g))}$  \\\hline
+        10 & 1,2212E-01 & 1,1894E-05 & 3,8148E+11 & 2,7048E+11 \\ 
+20 & 1,2213E-01 & 7,3512E-07 & 1,9648E+11 & 8,5481E+10 \\ 
+30 & 1,2213E-01 & 1,4490E-07 & 1,4542E+11 & 3,4414E+10 \\ 
+40 & 1,2213E-01 & 4,5812E-08 & 1,2685E+11 & 1,5844E+10 \\ 
+50 & 1,2213E-01 & 1,8758E-08 & 1,1908E+11 & 8,0798E+09 \\ 
+60 & 1,2213E-01 & 9,0443E-09 & 1,1547E+11 & 4,4715E+09 \\ 
+70 & 1,2213E-01 & 4,8814E-09 & 1,1365E+11 & 2,6446E+09 \\ 
+80 & 1,2213E-01 & 2,8611E-09 & 1,1265E+11 & 1,6517E+09 \\ 
+90 & 1,2213E-01 & 1,7861E-09 & 1,1208E+11 & 1,0792E+09 \\ 
+100 & 1,2213E-01 & 1,1718E-09 & 1,1174E+11 & 7,3243E+08 \\ 
+110 & 1,2213E-01 & 8,0035E-10 & 1,1152E+11 & 5,1328E+08 \\ 
+120 & 1,2213E-01 & 5,6509E-10 & 1,1137E+11 & 3,6971E+08 \\ 
+130 & 1,2213E-01 & 4,1026E-10 & 1,1128E+11 & 2,7269E+08 \\ 
+140 & 1,2213E-01 & 3,0501E-10 & 1,1121E+11 & 2,0532E+08 \\ 
+150 & 1,2213E-01 & 2,3145E-10 & 1,1116E+11 & 1,5743E+08 \\ 
+160 & 1,2213E-01 & 1,7879E-10 & 1,1113E+11 & 1,2265E+08 \\ 
+170 & 1,2213E-01 & 1,4029E-10 & 1,1110E+11 & 9,6929E+07 \\ 
+180 & 1,2213E-01 & 1,1162E-10 & 1,1108E+11 & 7,7584E+07 \\ 
+190 & 1,2213E-01 & 8,9908E-11 & 1,1107E+11 & 6,2816E+07 \\ 
+200 & 1,2213E-01 & 7,3230E-11 & 1,1105E+11 & 5,1389E+07 \\ 
+210 & 1,2213E-01 & 6,0247E-11 & 1,1105E+11 & 4,2438E+07 \\ 
+220 & 1,2213E-01 & 5,0017E-11 & 1,1104E+11 & 3,5349E+07 \\ 
+230 & 1,2213E-01 & 4,1869E-11 & 1,1103E+11 & 2,9676E+07 \\ 
+240 & 1,2213E-01 & 3,5315E-11 & 1,1103E+11 & 2,5094E+07 \\ 
+250 & 1,2213E-01 & 2,9995E-11 & 1,1102E+11 & 2,1362E+07 \\ \hline
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury Simpsona w zależności od liczby węzłów dla funkcji $f$ oraz $g$}
+\end{table}
+
+W przypadku kwadratury Simpsona, dla funkcji $f$ uzyskaliśmy wyniki o ogromnej precyzji, znacznie większej od tej uzyskiwanej przy pomocy jakiejkolwiek innej badanej kwadratury, w przypadku funkcji $g$ jest ona również wyższa, jednakże wciąż najlepsza z nich jest rzędu $10^7$, co ciężko traktować jako jakkolwiek precyzyjną aproksymację.
+
+\newpage
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}p{0.9cm}
+			||>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			|>{\centering\arraybackslash}X
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{Q_n(h)}$ & $\boldsymbol{\xi(Q_n(h))}$ 
+		& $\boldsymbol{Q_n(k)}$ & $\boldsymbol{\xi(Q_n(k))}$  \\\hline
+		        10 & -2,4279E-01 & 1,1890E-01 & 3,4133E+00 & 1,0124E-01 \\ 
+		20 & -1,8783E-01 & 1,7386E-01 & 3,3423E+00 & 3,0309E-02 \\ 
+		30 & -3,3369E-01 & 2,8001E-02 & 3,3157E+00 & 3,6671E-03 \\ 
+		40 & -4,0422E-01 & 4,2526E-02 & 3,3311E+00 & 1,9072E-02 \\ 
+		50 & -3,5881E-01 & 2,8832E-03 & 3,3000E+00 & 1,2058E-02 \\ 
+		60 & -3,2774E-01 & 3,3957E-02 & 3,3192E+00 & 7,1306E-03 \\ 
+		70 & -3,6442E-01 & 2,7238E-03 & 3,3159E+00 & 3,8400E-03 \\ 
+		80 & -3,6898E-01 & 7,2833E-03 & 3,3070E+00 & 5,0496E-03 \\ 
+		90 & -3,6880E-01 & 7,1090E-03 & 3,3140E+00 & 1,9101E-03 \\ 
+		100 & -3,6183E-01 & 1,3690E-04 & 3,3209E+00 & 8,8610E-03 \\ 
+		110 & -3,6527E-01 & 3,5750E-03 & 3,3118E+00 & 1,9040E-04 \\ 
+		120 & -3,7368E-01 & 1,1983E-02 & 3,3080E+00 & 4,0159E-03 \\ 
+		130 & -3,6009E-01 & 1,6078E-03 & 3,3159E+00 & 3,9085E-03 \\ 
+		140 & -3,6175E-01 & 5,8257E-05 & 3,3096E+00 & 2,4724E-03 \\ 
+		150 & -3,6215E-01 & 4,5897E-04 & 3,3137E+00 & 1,6395E-03 \\ 
+		160 & -3,6180E-01 & 1,0975E-04 & 3,3114E+00 & 6,5846E-04 \\ 
+		170 & -3,6253E-01 & 8,4075E-04 & 3,3125E+00 & 4,5278E-04 \\ 
+		180 & -3,6706E-01 & 5,3651E-03 & 3,3113E+00 & 7,5094E-04 \\ 
+		190 & -3,5997E-01 & 1,7212E-03 & 3,3130E+00 & 9,2248E-04 \\ 
+		200 & -3,6077E-01 & 9,2280E-04 & 3,3112E+00 & 8,7329E-04 \\ 
+		210 & -3,6123E-01 & 4,5808E-04 & 3,3130E+00 & 9,1741E-04 \\ 
+		220 & -3,6060E-01 & 1,0901E-03 & 3,3113E+00 & 7,1437E-04 \\ 
+		230 & -3,6110E-01 & 5,9270E-04 & 3,3122E+00 & 1,7142E-04 \\ 
+		240 & -3,6130E-01 & 3,9345E-04 & 3,3123E+00 & 2,8594E-04 \\ 
+		250 & -3,6136E-01 & 3,2916E-04 & 3,3116E+00 & 4,0500E-04 \\ \hline
+		
+	\end{tabularx}
+	\caption{Wartość oraz precyzja kwadratury Simpsona w zależności od liczby węzłów dla funkcji $h$ oraz $k$}
+	
+	\newpage
+	
+	
+\end{table}
+
+W przypadku funkcji $h$ oraz $k$, kwadratura dała nieco lepsze wyniki od kwadratury trapezów, jednakże nie są one tak bardzo różniące się jak w przypadku funkcji $f$.
+
+\newpage
+
+
+\textbf{Wykresy wartości oraz precyzji kwadratury Simpsona, w zależności od liczby węzłów, dla każdej z funkcji testowych.}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $f$} 
+	\begin{minipage}{0.48\textwidth} 
+		\centering
+		\includegraphics[width=\textwidth]{fsimpsonquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{fsimpsonprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $g$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gsimpsonquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{gsimpsonprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $h$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hsimpsonquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{hsimpsonprec.png}
+	\end{minipage}
+\end{figure}
+
+\begin{figure}[!ht]
+	\centering
+	\caption{Funkcja $k$}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ksimpsonquad.png}
+	\end{minipage}
+	\hspace{0.001\textwidth}
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{ksimpsonprec.png}
+	\end{minipage}
+\end{figure}
+
+\newpage
+\subsubsection{Etap II}
+
+
+\begin{table}[h!]
+	\centering
+	\renewcommand{\arraystretch}{1.2}
+	\begin{tabularx}{\textwidth}
+		{||>{\centering\arraybackslash}X
+			||>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			|>{\centering\arraybackslash}p{1.8cm}
+			||}
+		\hline
+		\boldmath$n$ & $\boldsymbol{f_1}$ & $\boldsymbol{f_2}$ 
+		& $\boldsymbol{f_3}$ & $\boldsymbol{f_4}$  \\\hline
+		
+		$AAP(\vec{P}(Q_{1000}(f_i)))$ & 0,000519074 & 12551104582 & 0,005227685 & 0,010471009 \\
+		$ARP(\vec{P}(Q_{1000}(f_i)))$ & 0,004250211 & 0,113070384 & 0,014453377 & 0,003161498 \\ 
+		$AAPPP(\vec{P}(Q_{1000}(f_i)))$ &  0,000491916 & 5720992071 & 0,001033469 & 0,005478281 \\ 
+		$ARPPP(\vec{P}(Q_{1000}(f_i)))$ & 0,004027836 & 0,05153927 & 0,00285731 & 0,00165405 \\ 
+		$AAPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 4,66E-04 & 3701794799 & 0,000187573 & 0,00331198 \\ 
+		$ARPIPPA(\vec{P}(Q_{1000}(f_i)))$ & 0,003813364 & 0,033348727 & 0,000518598 & 0,000999982 \\ \hline
+		
+	\end{tabularx}
+	\caption{Miary precyzji dla kwadratury Simpsona}
+\end{table}
+Dane z tabeli potwierdzają iż ta kwadratura sprawdziła się najlepiej na wszystkich funkcjach testowych.
+
+Jedyną ciekawą i zastanawiającą wartością jest APIPPA dla funkcji $f_2$, ponieważ jest ona dużo wyższa niż w przypadku poprzedniej kwadratury, jednakże może to być spowodowane kilkoma odstającymi wynikami dla kwadratur o niższej liczebności węzłów ponieważ funkcja ta jest ogromnie wrażliwa na najmniejsze zmiany argumentu.
+\newpage
+\section{Podsumowanie}
+
+Podsumowywując, dla funkcji $f$, $h$ oraz $k$ przy pomocy każdej kwadratury udało się uzyskać wyniki o satysfakcjonującej precyzji. Bardzo problematyczny, jak można było się spodziewać, okazał się być przypadek funkcji $g$, dla której to do uzyskania jakkolwiek wysokiej precyzji wymagane byłoby użycie ogromnej ilości węzłów ( przykładowo wymagane jest 69010 węzłów w kwadraturze Simpsona aby osiągnąć precyzję rzędu $10^{-4}$).
+
+W przypadku każdej z funkcji najlepiej sprawdziła się kwadratura Simpsona, zaraz po niej pod względem uzyskanej precyzji była kwadratura trapezów, jednakże kwadratura prostokątów oparta na punkcie środkowym umożliwiła uzyskanie wyników nieznacznie gorszych. Zdecydowanie najgorzej sprawdziły się kwadratury prostokątów oparte na punkcie lewym oraz prawym.
+
+\begin{thebibliography}{3}
+	\bibitem{gorgol} I. Gorgol, \emph{Całkowanie numeryczne}, Metody numeryczne, prezentacja do wykładu.	
+	\bibitem{kincaid}
+	D. Kincaid, W. Cheney, \emph{Analiza numeryczna}, Wydawnictwa Naukowo-Techniczne, Warszawa 2006..
+\end{thebibliography}
+
+\end{document}
+
